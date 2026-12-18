@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: sync-from-org
@@ -21,7 +22,9 @@ jobs:
           fetch-depth: 0
           ref: main
 
-      - name: Mirror team repo main into this repo
+      - name: Mirror team repo main via pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -32,11 +35,24 @@ jobs:
             echo "Already in sync with the team repo."
             exit 0
           fi
-          git checkout -B sync-main org/main
+          git checkout -B sync/org-main origin/main
+          git read-tree --reset -u org/main
           git checkout origin/main -- .github/workflows/sync-from-org.yml
-          git add .github/workflows/sync-from-org.yml
-          if ! git diff --cached --quiet; then
-            git commit -m "Keep auto-sync workflow"
+          git add -A
+          git commit -m "Sync from Graduation-Project-Team-GC/GlaucoCare"
+          git push --force origin sync/org-main
+          PR=$(gh pr list --head sync/org-main --base main --json number --jq '.[0].number // empty')
+          if [ -z "$PR" ]; then
+            gh pr create --base main --head sync/org-main --title "Sync from team repo" --body "Automatic sync from Graduation-Project-Team-GC/GlaucoCare main."
+            PR=$(gh pr list --head sync/org-main --base main --json number --jq '.[0].number')
           fi
-          git push --force origin sync-main:main
-          echo "Synced main from Graduation-Project-Team-GC/GlaucoCare."
+          for i in 1 2 3 4 5 6; do
+            if gh pr merge "$PR" --merge; then
+              echo "Merged sync PR #$PR"
+              exit 0
+            fi
+            echo "Merge not ready yet, retrying..."
+            sleep 10
+          done
+          echo "Could not merge sync PR #$PR"
+          exit 1
