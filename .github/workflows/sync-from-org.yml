@@ -1,0 +1,42 @@
+name: Sync from team repo
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-from-org
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Mirror team repo main into this repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add org https://github.com/Graduation-Project-Team-GC/GlaucoCare.git
+          git fetch org main
+          git fetch origin main
+          if git diff --quiet org/main origin/main -- . ':(exclude).github/workflows/sync-from-org.yml'; then
+            echo "Already in sync with the team repo."
+            exit 0
+          fi
+          git checkout -B sync-main org/main
+          git checkout origin/main -- .github/workflows/sync-from-org.yml
+          git add .github/workflows/sync-from-org.yml
+          if ! git diff --cached --quiet; then
+            git commit -m "Keep auto-sync workflow"
+          fi
+          git push --force origin sync-main:main
+          echo "Synced main from Graduation-Project-Team-GC/GlaucoCare."
