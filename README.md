@@ -16,6 +16,12 @@
 
 </div>
 
+<div align="center">
+
+<img src="assets/fundus-example.jpg" alt="Color fundus photograph showing the optic disc" width="520"/>
+
+</div>
+
 > ⚠️ **This is a graduation / research engineering project.** GlaucoCare is **not** a standalone diagnostic tool. Every output is decision-support only and requires sign-off from a licensed ophthalmologist before any clinical use.
 
 ---
