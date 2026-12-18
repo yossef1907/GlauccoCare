@@ -261,5 +261,3 @@ This is an active graduation project. Each work track follows the same contribut
 *This README is a living document and will be updated as each work track progresses.*
 
 </div>
-<div align="center">
-
